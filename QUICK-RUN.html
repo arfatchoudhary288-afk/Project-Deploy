@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Will You Go Running With Me? 🌅</title>
+<style>
+  :root {
+    --primary: #7c3aed;
+    --primary-light: #a78bfa;
+    --primary-dark: #4c1d95;
+    --accent: #c4b5fd;
+    --bg: #f5f3ff;
+    --card-bg: #ffffff;
+    --text: #1e1b4b;
+    --text-muted: #6d28d9;
+    --heart: #ec4899;
+    --btn-yes: #7c3aed;
+    --btn-no: #dc2626;
+    --font: 'Segoe UI', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background 0.3s, color 0.3s;
+  }
+  /* Floating hearts animation */
+  .hearts-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
+  .heart-particle {
+    position: absolute; bottom: -50px; font-size: 1.2rem; opacity: 0;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(0) rotate(0deg); opacity: 0.8; }
+    100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+  }
+  /* Pages */
+  .page { display: none; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1rem; position: relative; z-index: 1; }
+  .page.active { display: flex; }
+  /* Card */
+  .card {
+    background: var(--card-bg);
+    border-radius: 24px;
+    padding: 2.5rem 2rem;
+    box-shadow: 0 8px 40px rgba(124,58,237,0.15);
+    max-width: 480px;
+    width: 100%;
+    text-align: center;
+    position: relative;
+  }
+  .card h1 { font-size: 2rem; color: var(--primary); margin-bottom: 0.5rem; }
+  .card h2 { font-size: 1.5rem; color: var(--primary); margin-bottom: 1rem; }
+  .card p { font-size: 1rem; color: var(--text); line-height: 1.6; margin-bottom: 1rem; }
+  .emoji-row { font-size: 2rem; margin-bottom: 1rem; letter-spacing: 4px; }
+  /* GIF container */
+  .gif-container { width: 100%; max-width: 280px; margin: 1rem auto; border-radius: 16px; overflow: hidden; background: var(--bg); min-height: 180px; display: flex; align-items: center; justify-content: center; }
+  .gif-container img { width: 100%; border-radius: 16px; display: block; }
+  .gif-placeholder { color: var(--primary-light); font-size: 3rem; }
+  /* Buttons */
+  .btn {
+    display: inline-block; padding: 0.9rem 2rem; border-radius: 50px;
+    font-size: 1.1rem; font-weight: 700; cursor: pointer; border: none;
+    transition: transform 0.2s, box-shadow 0.2s; margin: 0.4rem;
+    text-decoration: none;
+  }
+  .btn-yes { background: var(--btn-yes); color: #fff; }
+  .btn-yes:hover { transform: scale(1.08); box-shadow: 0 4px 20px rgba(124,58,237,0.4); }
+  .btn-no {
+    background: var(--btn-no); color: #fff;
+    position: relative;
+  }
+  .btn-no:hover { transform: scale(1.05); }
+  .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+  .btn-outline:hover { background: var(--primary); color: #fff; }
+  /* Yes/No button wrapper */
+  .action-area { position: relative; min-height: 80px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.5rem; }
+  #no-btn {
+    position: absolute;
+    transition: left 0.3s, top 0.3s, right 0.3s, bottom 0.3s;
+  }
+  /* Input form */
+  .form-group { text-align: left; margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.3rem; font-weight: 600; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 0.7rem 1rem; border-radius: 12px;
+    border: 2px solid var(--accent); background: var(--bg);
+    color: var(--text); font-size: 1rem; font-family: var(--font);
+    outline: none; transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); }
+  /* Progress dots */
+  .progress-dots { display: flex; gap: 8px; justify-content: center; margin-bottom: 1.5rem; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); transition: background 0.3s; }
+  .dot.active { background: var(--primary); }
+  /* Settings panel */
+  #settings-panel {
+    position: fixed; top: 0; right: -340px; width: 320px; height: 100vh;
+    background: var(--card-bg); box-shadow: -4px 0 30px rgba(0,0,0,0.15);
+    z-index: 1000; transition: right 0.3s; padding: 1.5rem; overflow-y: auto;
+  }
+  #settings-panel.open { right: 0; }
+  .settings-btn {
+    position: fixed; top: 1rem; right: 1rem; z-index: 1001;
+    background: var(--primary); color: #fff; border: none; border-radius: 50%;
+    width: 48px; height: 48px; font-size: 1.4rem; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(124,58,237,0.4);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .settings-section { margin-bottom: 1.5rem; }
+  .settings-section h3 { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 0.8rem; }
+  .settings-input { width: 100%; padding: 0.6rem; border-radius: 8px; border: 1.5px solid var(--accent); background: var(--bg); color: var(--text); font-size: 0.95rem; margin-bottom: 0.5rem; font-family: var(--font); }
+  .save-btn { background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 0.7rem 1.5rem; cursor: pointer; font-size: 0.95rem; font-weight: 700; width: 100%; margin-top: 0.5rem; }
+  .save-btn:hover { opacity: 0.9; }
+  .close-settings { position: absolute; top: 1rem; right: 1rem; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text); }
+  /* Confetti */
+  .confetti-piece { position: fixed; width: 10px; height: 10px; top: -10px; z-index: 999; animation: confettiFall linear forwards; }
+  @keyframes confettiFall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+  /* Celebration page */
+  #page-yes h1 { font-size: 2.2rem; }
+  /* Response tag */
+  .tag { display: inline-block; background: var(--accent); color: var(--primary-dark); border-radius: 20px; padding: 0.3rem 0.9rem; font-size: 0.85rem; font-weight: 700; margin: 0.3rem; }
+  /* Toast */
+  #toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--primary); color: #fff; padding: 0.8rem 1.5rem; border-radius: 30px; z-index: 2000; transition: transform 0.3s; font-weight: 600; font-size: 0.95rem; }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  /* Color picker row */
+  .color-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 0.5rem; }
+  .color-swatch { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; transition: border-color 0.2s; }
+  .color-swatch.selected, .color-swatch:hover { border-color: var(--text); }
+  /* Theme toggles */
+  .theme-btn { padding: 0.4rem 0.9rem; border-radius: 20px; border: 2px solid var(--accent); background: none; color: var(--text); cursor: pointer; font-size: 0.85rem; margin: 0.2rem; }
+  .theme-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  /* Media upload area */
+  .upload-area {
+    border: 2px dashed var(--accent); border-radius: 12px; padding: 0.8rem;
+    text-align: center; cursor: pointer; margin-bottom: 0.5rem;
+    transition: border-color 0.2s, background 0.2s; position: relative;
+  }
+  .upload-area:hover { border-color: var(--primary); background: var(--bg); }
+  .upload-area input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-area .upload-label { font-size: 0.82rem; color: var(--text-muted); pointer-events: none; }
+  .upload-preview { width: 100%; max-height: 120px; object-fit: cover; border-radius: 8px; margin-bottom: 0.4rem; display: none; }
+  .upload-preview.visible { display: block; }
+  .clear-media { background: none; border: 1px solid var(--btn-no); color: var(--btn-no); border-radius: 8px; font-size: 0.75rem; padding: 2px 8px; cursor: pointer; margin-bottom: 0.4rem; display: none; }
+  .clear-media.visible { display: inline-block; }
+  @media (max-width: 480px) {
+    .card { padding: 1.8rem 1.2rem; border-radius: 18px; }
+    .card h1 { font-size: 1.6rem; }
+    #settings-panel { width: 280px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating hearts background -->
+<div class="hearts-bg" id="hearts-bg"></div>
+
+<!-- Settings button -->
+<button class="settings-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
+
+<!-- Settings Panel -->
+<div id="settings-panel">
+  <button class="close-settings" onclick="toggleSettings()">✕</button>
+  <h2 style="margin-bottom:1.5rem;color:var(--primary)">⚙️ Customize</h2>
+
+  <div class="settings-section">
+    <h3>🎨 Theme Color</h3>
+    <div class="color-row" id="color-swatches">
+      <div class="color-swatch selected" style="background:#7c3aed" data-color="#7c3aed" onclick="setThemeColor(this)" title="Purple"></div>
+      <div class="color-swatch" style="background:#db2777" data-color="#db2777" onclick="setThemeColor(this)" title="Pink"></div>
+      <div class="color-swatch" style="background:#0891b2" data-color="#0891b2" onclick="setThemeColor(this)" title="Cyan"></div>
+      <div class="color-swatch" style="background:#059669" data-color="#059669" onclick="setThemeColor(this)" title="Green"></div>
+      <div class="color-swatch" style="background:#d97706" data-color="#d97706" onclick="setThemeColor(this)" title="Amber"></div>
+      <div class="color-swatch" style="background:#dc2626" data-color="#dc2626" onclick="setThemeColor(this)" title="Red"></div>
+    </div>
+    <input type="color" class="settings-input" id="custom-color" value="#7c3aed" oninput="applyCustomColor(this.value)" style="padding:4px;height:36px;">
+    <small style="color:var(--text-muted)">Or pick any custom color ☝️</small>
+  </div>
+
+  <div class="settings-section">
+    <h3>🌙 Mode</h3>
+    <button class="theme-btn active" id="light-btn" onclick="setMode('light')">☀️ Light</button>
+    <button class="theme-btn" id="dark-btn" onclick="setMode('dark')">🌙 Dark</button>
+  </div>
+
+  <div class="settings-section">
+    <h3>✍️ Page 1 — Ask Out</h3>
+    <label style="font-size:0.85rem;color:var(--text-muted)">Heading</label>
+    <input class="settings-input" id="s-h1" placeholder="Will you join me...">
+    <label style="font-size:0.85rem;color:var(--text-muted)">Subtitle</label>
+    <input class="settings-input" id="s-sub1" placeholder="for a morning run? 🌅">
+    <label style="font-size:0.85rem;color:var(--text-muted)">Body text</label>
+    <textarea class="settings-input" id="s-body1" rows="3" placeholder="I promise..."></textarea>
+    <label style="font-size:0.85rem;color:var(--text-muted);display:block;margin-bottom:0.3rem">📁 GIF / Video (Page 1)</label>
+    <img class="upload-preview" id="prev1" alt="preview">
+    <video class="upload-preview" id="prev1v" muted autoplay loop playsinline></video>
+    <button class="clear-media" id="clear1" onclick="clearMedia('1')">✕ Remove</button>
+    <div class="upload-area">
+      <input type="file" accept="image/gif,image/png,image/jpeg,image/webp,video/mp4,video/webm" onchange="handleUpload(this,'1')">
+      <div class="upload-label">📂 Tap to choose GIF or video from gallery</div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <h3>❓ Page 2 — Details</h3>
+    <label style="font-size:0.85rem;color:var(--text-muted);display:block;margin-bottom:0.3rem">📁 GIF / Video (Page 2)</label>
+    <img class="upload-preview" id="prev2" alt="preview">
+    <video class="upload-preview" id="prev2v" muted autoplay loop playsinline></video>
+    <button class="clear-media" id="clear2" onclick="clearMedia('2')">✕ Remove</button>
+    <div class="upload-area">
+      <input type="file" accept="image/gif,image/png,image/jpeg,image/webp,video/mp4,video/webm" onchange="handleUpload(this,'2')">
+      <div class="upload-label">📂 Tap to choose GIF or video from gallery</div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <h3>💌 Email for responses</h3>
+    <input class="settings-input" id="s-email" type="email" placeholder="your@email.com">
+    <small style="color:var(--text-muted)">Responses are sent to this address via EmailJS</small>
+    <label style="font-size:0.85rem;color:var(--text-muted);margin-top:0.5rem;display:block">EmailJS Service ID</label>
+    <input class="settings-input" id="s-ejs-service" placeholder="service_xxxxxxx">
+    <label style="font-size:0.85rem;color:var(--text-muted)">EmailJS Template ID</label>
+    <input class="settings-input" id="s-ejs-template" placeholder="template_xxxxxxx">
+    <label style="font-size:0.85rem;color:var(--text-muted)">EmailJS Public Key</label>
+    <input class="settings-input" id="s-ejs-key" placeholder="xxxxxxxxxxxxxx">
+  </div>
+
+  <div class="settings-section">
+    <h3>🎉 Yes page</h3>
+    <label style="font-size:0.85rem;color:var(--text-muted)">Celebration heading</label>
+    <input class="settings-input" id="s-yes-h" placeholder="It's a date! 🌅">
+    <label style="font-size:0.85rem;color:var(--text-muted);display:block;margin-bottom:0.3rem">📁 GIF / Video (Yes page)</label>
+    <img class="upload-preview" id="prev3" alt="preview">
+    <video class="upload-preview" id="prev3v" muted autoplay loop playsinline></video>
+    <button class="clear-media" id="clear3" onclick="clearMedia('3')">✕ Remove</button>
+    <div class="upload-area">
+      <input type="file" accept="image/gif,image/png,image/jpeg,image/webp,video/mp4,video/webm" onchange="handleUpload(this,'3')">
+      <div class="upload-label">📂 Tap to choose GIF or video from gallery</div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <h3>💔 No page</h3>
+    <label style="font-size:0.85rem;color:var(--text-muted);display:block;margin-bottom:0.3rem">📁 GIF / Video (No page)</label>
+    <img class="upload-preview" id="prev4" alt="preview">
+    <video class="upload-preview" id="prev4v" muted autoplay loop playsinline></video>
+    <button class="clear-media" id="clear4" onclick="clearMedia('4')">✕ Remove</button>
+    <div class="upload-area">
+      <input type="file" accept="image/gif,image/png,image/jpeg,image/webp,video/mp4,video/webm" onchange="handleUpload(this,'4')">
+      <div class="upload-label">📂 Tap to choose GIF or video from gallery</div>
+    </div>
+  </div>
+
+  <button class="save-btn" onclick="saveSettings()">💾 Save All Changes</button>
+  <p style="font-size:0.75rem;color:var(--text-muted);margin-top:0.5rem;text-align:center">Saved permanently in your browser</p>
+</div>
+
+<!-- PAGE 1: ASK -->
+<div class="page active" id="page-1">
+  <div class="card">
+    <div class="emoji-row" id="emoji-row">🌅✨🏃‍♀️💜🌸</div>
+    <h1 id="main-heading">Will you join me...</h1>
+    <h2 id="main-sub">for a morning run? 🌅</h2>
+    <div class="gif-container" id="gc1">
+      <img id="gif1" src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcGZhd3J1MHJzMHZwbWZtZWRpNTBmajRzaWZhZWd0d3hqeGVtZXVwZCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3oEjI1erPMTMBFmNHi/giphy.gif" alt="cute running gif" style="width:100%;border-radius:16px;display:block" onerror="this.style.display='none'">
+      <video id="vid1" muted autoplay loop playsinline style="width:100%;border-radius:16px;display:none"></video>
+    </div>
+    <p id="main-body">I know mornings are early… but running with you would make every sunrise worth it. Just the two of us, fresh air, and good vibes 💜</p>
+    <div class="action-area" id="action-area">
+      <button class="btn btn-yes" onclick="goToPage2()">Yes, let's run! 🏃‍♀️💨</button>
+      <button class="btn btn-no" id="no-btn" onmouseenter="moveNoBtn()" ontouchstart="moveNoBtn()">No 😤</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2: DETAILS FORM -->
+<div class="page" id="page-2">
+  <div class="card">
+    <div class="progress-dots">
+      <div class="dot active"></div><div class="dot active"></div><div class="dot"></div>
+    </div>
+    <h2>Yay! Let's plan it 🗓️</h2>
+    <div class="gif-container">
+      <img id="gif2" src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbzN2aGl3cGV3NGw2ZjJ3MG9ndDNzMnlsMHpkNGpsZm1sbHg2dWxrayZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/26BRuo6sLetdllPAQ/giphy.gif" alt="excited gif" onerror="this.src='';this.parentElement.innerHTML='<span class=gif-placeholder>🎉</span>'">
+    </div>
+    <div class="form-group">
+      <label>Your name 🌸</label>
+      <input type="text" id="f-name" placeholder="Your beautiful name...">
+    </div>
+    <div class="form-group">
+      <label>Preferred day 📅</label>
+      <input type="date" id="f-date">
+    </div>
+    <div class="form-group">
+      <label>Preferred time ⏰</label>
+      <select id="f-time">
+        <option value="">Pick a time...</option>
+        <option value="5:30 AM">5:30 AM — Early bird 🌤️</option>
+        <option value="6:00 AM">6:00 AM — Perfect sunrise ☀️</option>
+        <option value="6:30 AM">6:30 AM — Golden hour 🌅</option>
+        <option value="7:00 AM">7:00 AM — Morning glory 🌻</option>
+        <option value="7:30 AM">7:30 AM — A bit later 😄</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Your pace 🏃</label>
+      <select id="f-pace">
+        <option value="">How fast do you run?</option>
+        <option value="Slow & scenic">Slow & scenic 🌸</option>
+        <option value="Steady jog">Steady jog 😊</option>
+        <option value="Moderate pace">Moderate pace 💪</option>
+        <option value="Fast runner">Fast runner 🚀</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Anything to add? 💬</label>
+      <textarea id="f-message" rows="3" placeholder="E.g. Let's do 5km... or Bring coffee after! ☕"></textarea>
+    </div>
+    <button class="btn btn-yes" style="width:100%" onclick="submitForm()">Send my answer! 💌</button>
+    <br>
+    <button class="btn btn-outline" style="margin-top:0.5rem;width:100%" onclick="goToPage('page-1')">← Go back</button>
+  </div>
+</div>
+
+<!-- PAGE 3: YES CONFIRMED -->
+<div class="page" id="page-yes">
+  <div class="card" id="page-yes">
+    <div class="progress-dots">
+      <div class="dot active"></div><div class="dot active"></div><div class="dot active"></div>
+    </div>
+    <div class="emoji-row">🎉🏃‍♀️💜✨🌅</div>
+    <h1 id="yes-heading">It's a date! 🌅</h1>
+    <div class="gif-container">
+      <img id="gif3" src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExdWd5dmd2b3BrM2ZhZXUxNDB3Z3Q2eTdiaTlzYXJpcGFvbjUxenJzbiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/l0MYt5jPR6QX5pnqM/giphy.gif" alt="celebration gif" onerror="this.src='';this.parentElement.innerHTML='<span class=gif-placeholder>🎉</span>'">
+    </div>
+    <p>Morning run confirmed! Here's what you chose:</p>
+    <div id="summary" style="margin:1rem 0;text-align:left;background:var(--bg);border-radius:12px;padding:1rem;">
+      <div class="tag" id="tag-name"></div>
+      <div class="tag" id="tag-date"></div>
+      <div class="tag" id="tag-time"></div>
+      <div class="tag" id="tag-pace"></div>
+      <div class="tag" id="tag-message" style="display:none"></div>
+    </div>
+    <p style="font-size:0.9rem;color:var(--text-muted)">📧 Your details have been sent! See you at the starting line 💜</p>
+  </div>
+</div>
+
+<!-- PAGE 4: NO -->
+<div class="page" id="page-no">
+  <div class="card">
+    <div class="emoji-row">😢💔🌧️</div>
+    <h2>Okay... maybe next time 💔</h2>
+    <div class="gif-container">
+      <img id="gif4" src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExaGF6ZnY0dGpzNXJhNXVuZHYwMzZ6ZW11ZzhsOXBtYm0wNnd2bGMzciZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/OPU6wzx8JrHna/giphy.gif" alt="sad gif" onerror="this.src='';this.parentElement.innerHTML='<span class=gif-placeholder>😢</span>'">
+    </div>
+    <p>I understand... I'll be here whenever you're ready 🌸</p>
+    <button class="btn btn-yes" onclick="goToPage('page-1')" style="margin-top:1rem">← Give it another thought? 🥺</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast">✅ Settings saved!</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script>
+// ==================== STATE ====================
+let noClickCount = 0;
+let settings = {};
+
+const DEFAULTS = {
+  themeColor: '#7c3aed',
+  mode: 'light',
+  h1: 'Will you join me...',
+  sub1: 'for a morning run? 🌅',
+  body1: "I know mornings are early… but running with you would make every sunrise worth it. Just the two of us, fresh air, and good vibes 💜",
+  gif1: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcGZhd3J1MHJzMHZwbWZtZWRpNTBmajRzaWZhZWd0d3hqeGVtZXVwZCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3oEjI1erPMTMBFmNHi/giphy.gif',
+  gif2: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbzN2aGl3cGV3NGw2ZjJ3MG9ndDNzMnlsMHpkNGpsZm1sbHg2dWxrayZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/26BRuo6sLetdllPAQ/giphy.gif',
+  gif3: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExdWd5dmd2b3BrM2ZhZXUxNDB3Z3Q2eTdiaTlzYXJpcGFvbjUxenJzbiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/l0MYt5jPR6QX5pnqM/giphy.gif',
+  gif4: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExaGF6ZnY0dGpzNXJhNXVuZHYwMzZ6ZW11ZzhsOXBtYm0wNnd2bGMzciZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/OPU6wzx8JrHna/giphy.gif',
+  yesH: "It's a date! 🌅",
+  email: '',
+  ejsService: '',
+  ejsTemplate: '',
+  ejsKey: ''
+};
+
+// ==================== INIT ====================
+function init() {
+  try {
+    const saved = localStorage.getItem('askher_settings');
+    settings = saved ? { ...DEFAULTS, ...JSON.parse(saved) } : { ...DEFAULTS };
+  } catch(e) { settings = { ...DEFAULTS }; }
+  applySettings();
+  spawnHearts();
+  loadSettingsUI();
+}
+
+function applySettings() {
+  applyThemeColor(settings.themeColor);
+  if (settings.mode === 'dark') applyDark(); else applyLight();
+  document.getElementById('main-heading').textContent = settings.h1;
+  document.getElementById('main-sub').textContent = settings.sub1;
+  document.getElementById('main-body').textContent = settings.body1;
+  document.getElementById('yes-heading').textContent = settings.yesH;
+  setGif('gif1', settings.gif1);
+  setGif('gif2', settings.gif2);
+  setGif('gif3', settings.gif3);
+  setGif('gif4', settings.gif4);
+  if (settings.ejsKey) emailjs.init(settings.ejsKey);
+}
+
+function setGif(id, url) {
+  const el = document.getElementById(id);
+  if (el && url) { el.src = url; el.style.display = 'block'; }
+}
+
+function loadSettingsUI() {
+  document.getElementById('s-h1').value = settings.h1;
+  document.getElementById('s-sub1').value = settings.sub1;
+  document.getElementById('s-body1').value = settings.body1;
+  document.getElementById('s-gif1').value = settings.gif1 || '';
+  document.getElementById('s-gif2').value = settings.gif2 || '';
+  document.getElementById('s-gif3').value = settings.gif3 || '';
+  document.getElementById('s-gif4').value = settings.gif4 || '';
+  document.getElementById('s-yes-h').value = settings.yesH;
+  document.getElementById('s-email').value = settings.email || '';
+  document.getElementById('s-ejs-service').value = settings.ejsService || '';
+  document.getElementById('s-ejs-template').value = settings.ejsTemplate || '';
+  document.getElementById('s-ejs-key').value = settings.ejsKey || '';
+  document.getElementById('custom-color').value = settings.themeColor;
+  document.querySelectorAll('.color-swatch').forEach(s => {
+    s.classList.toggle('selected', s.dataset.color === settings.themeColor);
+  });
+  if (settings.mode === 'dark') {
+    document.getElementById('dark-btn').classList.add('active');
+    document.getElementById('light-btn').classList.remove('active');
+  }
+}
+
+// ==================== THEME ====================
+function applyThemeColor(hex) {
+  document.documentElement.style.setProperty('--primary', hex);
+  document.documentElement.style.setProperty('--primary-light', hexLighten(hex, 0.4));
+  document.documentElement.style.setProperty('--primary-dark', hexDarken(hex, 0.3));
+  document.documentElement.style.setProperty('--accent', hexLighten(hex, 0.6));
+  document.documentElement.style.setProperty('--text-muted', hex);
+  document.documentElement.style.setProperty('--btn-yes', hex);
+}
+
+function hexLighten(hex, amt) {
+  let r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  r = Math.min(255, Math.floor(r + (255-r)*amt));
+  g = Math.min(255, Math.floor(g + (255-g)*amt));
+  b = Math.min(255, Math.floor(b + (255-b)*amt));
+  return `rgb(${r},${g},${b})`;
+}
+function hexDarken(hex, amt) {
+  let r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  r = Math.max(0, Math.floor(r*(1-amt)));
+  g = Math.max(0, Math.floor(g*(1-amt)));
+  b = Math.max(0, Math.floor(b*(1-amt)));
+  return `rgb(${r},${g},${b})`;
+}
+
+function applyLight() {
+  document.documentElement.style.setProperty('--bg', '#f5f3ff');
+  document.documentElement.style.setProperty('--card-bg', '#ffffff');
+  document.documentElement.style.setProperty('--text', '#1e1b4b');
+}
+function applyDark() {
+  document.documentElement.style.setProperty('--bg', '#1a1625');
+  document.documentElement.style.setProperty('--card-bg', '#2a2040');
+  document.documentElement.style.setProperty('--text', '#e9d5ff');
+}
+
+function setThemeColor(el) {
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+  settings.themeColor = el.dataset.color;
+  applyThemeColor(settings.themeColor);
+  document.getElementById('custom-color').value = settings.themeColor;
+}
+function applyCustomColor(val) {
+  settings.themeColor = val;
+  applyThemeColor(val);
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+}
+function setMode(mode) {
+  settings.mode = mode;
+  document.getElementById('light-btn').classList.toggle('active', mode==='light');
+  document.getElementById('dark-btn').classList.toggle('active', mode==='dark');
+  if (mode === 'dark') applyDark(); else applyLight();
+}
+
+// ==================== SETTINGS PANEL ====================
+function toggleSettings() {
+  document.getElementById('settings-panel').classList.toggle('open');
+}
+
+function saveSettings() {
+  settings.h1 = document.getElementById('s-h1').value || DEFAULTS.h1;
+  settings.sub1 = document.getElementById('s-sub1').value || DEFAULTS.sub1;
+  settings.body1 = document.getElementById('s-body1').value || DEFAULTS.body1;
+  settings.gif1 = document.getElementById('s-gif1').value || DEFAULTS.gif1;
+  settings.gif2 = document.getElementById('s-gif2').value || DEFAULTS.gif2;
+  settings.gif3 = document.getElementById('s-gif3').value || DEFAULTS.gif3;
+  settings.gif4 = document.getElementById('s-gif4').value || DEFAULTS.gif4;
+  settings.yesH = document.getElementById('s-yes-h').value || DEFAULTS.yesH;
+  settings.email = document.getElementById('s-email').value;
+  settings.ejsService = document.getElementById('s-ejs-service').value;
+  settings.ejsTemplate = document.getElementById('s-ejs-template').value;
+  settings.ejsKey = document.getElementById('s-ejs-key').value;
+  try { localStorage.setItem('askher_settings', JSON.stringify(settings)); } catch(e) {}
+  applySettings();
+  showToast('✅ Settings saved permanently!');
+  setTimeout(() => document.getElementById('settings-panel').classList.remove('open'), 800);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ==================== NAVIGATION ====================
+function goToPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+  noClickCount = 0;
+}
+
+function goToPage2() {
+  goToPage('page-2');
+  document.getElementById('f-date').min = new Date().toISOString().split('T')[0];
+}
+
+// ==================== NO BUTTON ====================
+function moveNoBtn() {
+  noClickCount++;
+  const btn = document.getElementById('no-btn');
+  const area = document.getElementById('action-area');
+  const areaRect = area.getBoundingClientRect();
+  const btnRect = btn.getBoundingClientRect();
+  const maxX = Math.max(0, areaRect.width - btnRect.width - 10);
+  const maxY = 60;
+  const newLeft = Math.random() * maxX;
+  const newTop = (Math.random() - 0.5) * maxY;
+  btn.style.position = 'absolute';
+  btn.style.left = newLeft + 'px';
+  btn.style.top = newTop + 'px';
+  if (noClickCount >= 3) {
+    btn.textContent = 'Stop it! 😂';
+  }
+  if (noClickCount >= 5) {
+    btn.textContent = "Fine... No 🙄";
+    btn.onclick = function() { goToPage('page-no'); };
+  }
+}
+
+// ==================== FORM SUBMIT ====================
+function submitForm() {
+  const name = document.getElementById('f-name').value.trim();
+  const date = document.getElementById('f-date').value;
+  const time = document.getElementById('f-time').value;
+  const pace = document.getElementById('f-pace').value;
+  const message = document.getElementById('f-message').value.trim();
+  if (!name || !date || !time || !pace) {
+    showToast('⚠️ Please fill all required fields!');
+    return;
+  }
+  // Set summary tags
+  document.getElementById('tag-name').textContent = '👤 ' + name;
+  document.getElementById('tag-date').textContent = '📅 ' + new Date(date+'T00:00:00').toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'});
+  document.getElementById('tag-time').textContent = '⏰ ' + time;
+  document.getElementById('tag-pace').textContent = '🏃 ' + pace;
+  if (message) {
+    document.getElementById('tag-message').textContent = '💬 ' + message;
+    document.getElementById('tag-message').style.display = 'inline-block';
+  }
+  // Send email if configured
+  if (settings.ejsService && settings.ejsTemplate && settings.ejsKey && settings.email) {
+    emailjs.send(settings.ejsService, settings.ejsTemplate, {
+      to_email: settings.email,
+      from_name: name,
+      run_date: date,
+      run_time: time,
+      run_pace: pace,
+      message: message || 'None'
+    }).catch(() => {});
+  }
+  goToPage('page-yes');
+  launchConfetti();
+}
+
+// ==================== CONFETTI ====================
+function launchConfetti() {
+  const colors = ['#7c3aed','#ec4899','#f59e0b','#10b981','#3b82f6','#a78bfa','#fb7185'];
+  for (let i = 0; i < 80; i++) {
+    setTimeout(() => {
+      const c = document.createElement('div');
+      c.className = 'confetti-piece';
+      c.style.cssText = `
+        left: ${Math.random()*100}vw;
+        background: ${colors[Math.floor(Math.random()*colors.length)]};
+        width: ${6+Math.random()*8}px;
+        height: ${6+Math.random()*8}px;
+        border-radius: ${Math.random()>0.5?'50%':'2px'};
+        animation-duration: ${1.5+Math.random()*2}s;
+        animation-delay: 0s;
+      `;
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 3500);
+    }, i * 30);
+  }
+}
+
+// ==================== FLOATING HEARTS ====================
+function spawnHearts() {
+  const emojis = ['💜','🌸','✨','🏃‍♀️','💕','🌅','⭐'];
+  const bg = document.getElementById('hearts-bg');
+  setInterval(() => {
+    const h = document.createElement('div');
+    h.className = 'heart-particle';
+    h.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    h.style.cssText = `
+      left: ${Math.random()*100}%;
+      font-size: ${0.8+Math.random()*1}rem;
+      animation-duration: ${4+Math.random()*6}s;
+      animation-delay: 0s;
+      opacity: 0;
+    `;
+    bg.appendChild(h);
+    setTimeout(() => h.remove(), 10000);
+  }, 800);
+}
+
+// ==================== START ====================
+init();
+</script>
+</body>
+</html>
